@@ -59,12 +59,6 @@ const pageTitle = `${product.title} | El Garaje de las Guitarras`;
                     </div>
                 )}
 
-                {product.longDescription && (
-                    <div class="text-slate-300 text-base leading-relaxed mb-10 prose prose-invert max-w-none">
-                        <p class="whitespace-pre-wrap">{product.longDescription}</p>
-                    </div>
-                )}
-
                 <!-- CTAs: Shopping Cart & Direct WhatsApp Flow -->
                 {!product.isSold ? (
                     <div class="product-footer flex flex-col md:flex-row gap-4 mb-12 relative w-full">
@@ -96,6 +90,12 @@ const pageTitle = `${product.title} | El Garaje de las Guitarras`;
                         <a href="/" class="text-primary text-sm font-bold uppercase tracking-widest mt-3 inline-block hover:text-primary/80 transition-colors">
                             Ver instrumentos disponibles →
                         </a>
+                    </div>
+                )}
+
+                {product.longDescription && (
+                    <div class="text-slate-300 text-base leading-relaxed mb-10 prose prose-invert max-w-none">
+                        <p class="whitespace-pre-wrap">{product.longDescription}</p>
                     </div>
                 )}
 
