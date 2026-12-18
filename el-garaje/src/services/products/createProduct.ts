@@ -1,3 +1,4 @@
+import { withPromotion } from '../../domain/product/promotion';
 /**
  * Create Product Service
  * 
@@ -89,6 +90,7 @@ export async function createProduct(
         category_id: validated.category_id,
         status: validated.status,
         price: validated.price,
+        specifications: withPromotion([], validated.christmas_price),
         price_display: validated.price_display,
         brand: validated.brand,
         year: validated.year,

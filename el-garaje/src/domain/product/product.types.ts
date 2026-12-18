@@ -7,6 +7,8 @@ export interface Product {
     shortDescription: string | null;
     longDescription: string | null;
     price: number | null;
+    originalPrice: number | null;
+    discount: number;
     priceLabel: string; // Pre-formatted price for UI
     status: ProductStatus;
     isSold: boolean;

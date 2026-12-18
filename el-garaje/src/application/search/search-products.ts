@@ -1,3 +1,4 @@
+import { productPricing } from '../../domain/product/pricing';
 import { ProductRepository } from '../../infrastructure/repositories/product.repo';
 import { getPublicImageUrl } from '../../lib/image-utils';
 
@@ -22,8 +23,7 @@ export async function searchProducts(query: string): Promise<SearchResultDTO[]> 
         const categoryData = Array.isArray(row.categories) ? row.categories[0] : row.categories;
         const coverImage = row.product_images?.length > 0 ? row.product_images[0] : null;
 
-        const price = row.price ? parseFloat(row.price) : null;
-        const priceLabel = row.price_display || (price ? `U$D ${price.toLocaleString()}` : 'Price on request');
+        const { priceLabel } = productPricing(row);
 
         return {
             id: row.id,

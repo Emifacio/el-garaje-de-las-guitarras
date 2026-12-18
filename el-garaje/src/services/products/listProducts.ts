@@ -15,6 +15,7 @@ export interface ProductWithRelations {
     short_description: string | null;
     long_description?: string | null;
     price: number | null;
+    specifications?: unknown;
     price_display: string | null;
     status: string;
     badge: string | null;

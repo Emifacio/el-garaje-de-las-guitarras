@@ -1,4 +1,5 @@
 ---
+import { usd } from '../../domain/product/pricing';
 export const prerender = false;
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/ui/Breadcrumbs.astro';
@@ -50,7 +51,13 @@ const pageTitle = `${product.title} | El Garaje de las Guitarras`;
                 </h1>
                 
                 <p class={`font-serif text-2xl font-bold mb-8 opacity-90 ${product.isSold ? 'text-slate-400 line-through' : 'text-primary'}`}>
-                    {product.priceLabel}
+                    {product.originalPrice && (
+                        <span class="block text-sm font-semibold text-emerald-300">
+                            🎄 Navidad · Antes <del>{usd(product.originalPrice)}</del>
+                            <span class="block">Descuento −{usd(product.discount)}</span>
+                        </span>
+                    )}
+                    {product.discount > 0 && 'Ahora '}{product.priceLabel}
                 </p>
 
                 {product.shortDescription && (
@@ -76,6 +83,7 @@ const pageTitle = `${product.title} | El Garaje de las Guitarras`;
                            id="add-to-cart-btn"
                            data-product-id={product.id}
                            data-product-title={product.title}
+                           data-product-discount={product.discount}
                            data-product-price={product.price || 0}
                            data-product-price-label={product.priceLabel}
                            data-product-image={product.images[0] || '/logo.jpg'}

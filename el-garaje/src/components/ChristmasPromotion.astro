@@ -1,0 +1,38 @@
+---
+const { after } = Astro.props;
+---
+<fieldset class="rounded-lg border border-emerald-600/50 bg-emerald-950/30 p-4 text-sm text-slate-200">
+    <label class="flex items-center gap-2 font-bold">
+        <input type="checkbox" name="christmas_enabled" checked={!!after} class="peer accent-emerald-500" />
+        🎄 Activar decoración y descuento navideño
+    </label>
+    <label class="mt-3 block">
+        Después (U$D)
+        <input type="number" name="christmas_price" min="0.01" step="0.01" value={after}
+            class="mt-1 w-full rounded border border-emerald-600/50 bg-background-dark px-4 py-2 disabled:opacity-40" />
+    </label>
+    <p class="mt-2 text-xs text-slate-300">El descuento es la diferencia entre ambos precios. La promoción reemplaza el texto alternativo mientras esté activa.</p>
+    <output class="mt-2 block font-bold text-emerald-300"></output>
+</fieldset>
+<script>
+    import { usd } from '../domain/product/pricing';
+    function initPromotion() {
+        const toggle = document.querySelector<HTMLInputElement>('[name=christmas_enabled]');
+        if (!toggle || toggle.dataset.ready) return;
+        toggle.dataset.ready = 'true';
+        const before = document.querySelector<HTMLInputElement>('#price')!;
+        const after = document.querySelector<HTMLInputElement>('[name=christmas_price]')!;
+        const output = toggle.closest('fieldset')!.querySelector('output')!;
+        function update() {
+            after.disabled = !toggle!.checked;
+            before.required = after.required = toggle!.checked;
+            const difference = Math.round(before.valueAsNumber * 100) - Math.round(after.valueAsNumber * 100);
+            after.setCustomValidity(toggle!.checked && difference <= 0 ? 'El precio debe ser menor al anterior.' : '');
+            output.textContent = toggle!.checked && difference > 0 ? 'Descuento navideño ' + usd(difference / 100) : '';
+        }
+        toggle.form?.addEventListener('input', update);
+        update();
+    }
+    initPromotion();
+    document.addEventListener('astro:page-load', initPromotion);
+</script>

@@ -55,8 +55,8 @@ import { getCartItems } from '../../lib/cartStore';
 
     <!-- Footer / Checkout -->
     <div class="p-6 border-t border-primary/20 bg-background-light dark:bg-background-dark">
-        <div id="cart-footer-totals" class="mb-4">
-            <!-- Totals could go here if we had clean numbers, but string prices vary, so we omit a fixed total to avoid errors -->
+        <div class="mb-4">
+            <div id="cart-footer-totals" aria-live="polite" class="mb-2 whitespace-pre-line text-right font-bold"></div>
             <p class="text-slate-400 text-xs italic text-center mb-2">Una vez confirmados, nos comunicaremos para coordinar el pago y envío.</p>
         </div>
         <a id="cart-checkout-btn" href="#" target="_blank" rel="noopener noreferrer" class="w-full h-14 bg-[#25D366] text-white text-sm font-bold tracking-widest uppercase hover:bg-[#25D366]/90 transition-all border border-[#25D366] rounded-sm flex items-center justify-center gap-3 shadow-lg shadow-[#25D366]/20">
@@ -67,7 +67,8 @@ import { getCartItems } from '../../lib/cartStore';
 </div>
 
 <script>
-    import { getCartItems, removeFromCart, type CartItem, SELECTION_UPDATED_EVENT } from '../../lib/cartStore';
+    import { selectionSummary, usd } from "../../domain/product/pricing";
+    import { getCartItems, removeFromCart, SELECTION_UPDATED_EVENT } from '../../lib/cartStore';
     import { generateCartWhatsAppUrl, generateWhatsAppUrl } from '../../lib/whatsapp';
     import { InteractionType } from '../../lib/interaction-types';
 
@@ -82,6 +83,11 @@ import { getCartItems } from '../../lib/cartStore';
         const checkoutBtn = document.getElementById('cart-checkout-btn') as HTMLAnchorElement;
 
         if (!backdrop || !drawer || !container || !emptyTemplate || !itemTemplate || !checkoutBtn) return;
+
+        if (drawer.dataset.ready) return;
+        drawer.dataset.ready = 'true';
+        const totals = document.getElementById('cart-footer-totals')!;
+        let revision = 0;
 
         // Toggle Drawer
         function openCart() {
@@ -102,8 +108,32 @@ import { getCartItems } from '../../lib/cartStore';
         }
 
         // Render Cart Items
-        function renderCart() {
+        async function renderCart() {
+            const request = ++revision;
             const items = getCartItems();
+            checkoutBtn.removeAttribute('href');
+            checkoutBtn.classList.add('opacity-50', 'pointer-events-none');
+            totals.textContent = '';
+            container.textContent = '';
+            if (items.length) {
+                totals.textContent = 'Actualizando precios…';
+                const params = new URLSearchParams();
+                items.forEach(item => params.append('id', item.id));
+                try {
+                    const result = await fetch('/api/selection-prices?' + params, { signal: AbortSignal.timeout(6000) });
+                    if (!result.ok) throw new Error();
+                    const prices = await result.json();
+                    if (request !== revision) return;
+                    for (const item of items) {
+                        const current = prices.find((row: { id: string }) => row.id === item.id);
+                        Object.assign(item, current || { price: 0, discount: 0, priceLabel: 'Consultar disponibilidad' });
+                    }
+                } catch {
+                    if (request !== revision) return;
+                    items.forEach(item => Object.assign(item, { price: 0, discount: 0, priceLabel: 'Consultar precio' }));
+                }
+            }
+            totals.textContent = selectionSummary(items).join('\n');
             container.innerHTML = '';
 
             if (items.length === 0) {
@@ -112,12 +142,12 @@ import { getCartItems } from '../../lib/cartStore';
             } else {
                 checkoutBtn.classList.remove('opacity-50', 'pointer-events-none');
                 
-                items.forEach((item: CartItem) => {
+                items.forEach((item) => {
                     const el = itemTemplate.content.cloneNode(true) as DocumentFragment;
                     
                     const img = el.querySelector('.cart-item-img') as HTMLElement;
-                    const finalImg = (item.image_url && typeof item.image_url === 'string' && !item.image_url.includes('[object')) 
-                        ? item.image_url 
+                    const finalImg = (item.imageUrl && typeof item.imageUrl === 'string' && !item.imageUrl.includes('[object'))
+                        ? item.imageUrl
                         : '/logo.jpg';
                     img.style.backgroundImage = `url('${finalImg}')`;
                     
@@ -125,7 +155,7 @@ import { getCartItems } from '../../lib/cartStore';
                     title.textContent = item.title;
 
                     const price = el.querySelector('.cart-item-price') as HTMLElement;
-                    price.textContent = item.price_display || `U$D ${item.price?.toLocaleString() || 'N/A'}`;
+                    price.textContent = item.discount ? `🎄 ${item.priceLabel} (−${usd(item.discount)})` : item.priceLabel;
 
                     const links = el.querySelectorAll('.cart-item-link');
                     links.forEach(link => link.setAttribute('href', `/producto/${item.slug}`));
@@ -147,10 +177,9 @@ import { getCartItems } from '../../lib/cartStore';
 
             checkoutBtn.href = generateCartWhatsAppUrl(items);
             
-            const newCheckoutBtn = checkoutBtn.cloneNode(true) as HTMLAnchorElement;
-            checkoutBtn.replaceWith(newCheckoutBtn);
-            
-            newCheckoutBtn.addEventListener('click', () => {
+        }
+
+        checkoutBtn.addEventListener('click', () => {
                 const currentItems = getCartItems();
                 if (currentItems.length > 0) {
                     fetch('/api/track-interaction', {
@@ -167,15 +196,13 @@ import { getCartItems } from '../../lib/cartStore';
                         })
                     }).catch(() => {});
                 }
-            });
-        }
+        });
 
         triggers.forEach(t => t.addEventListener('click', openCart));
         closeBtn?.addEventListener('click', closeCart);
         backdrop.addEventListener('click', closeCart);
 
         window.addEventListener(SELECTION_UPDATED_EVENT, () => {
-            renderCart();
             openCart();
         });
     }

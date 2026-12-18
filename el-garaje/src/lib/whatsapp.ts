@@ -1,3 +1,5 @@
+import { selectionSummary } from '../domain/product/pricing';
+import type { InquiryItem } from '../domain/inquiry/inquiry.types';
 /**
  * WhatsApp URL Generation for Purchase Intent Inquiries
  * 
@@ -44,7 +46,7 @@ export function generateWhatsAppUrl(
  * This is NOT a checkout flow - it's an inquiry grouping sent via WhatsApp
  * to start a conversation about multiple products of interest.
  */
-export function generateCartWhatsAppUrl(items: { title: string }[]): string {
+export function generateCartWhatsAppUrl(items: InquiryItem[]): string {
     if (items.length === 0) return WHATSAPP_DIRECT_URL;
 
     const isPlural = items.length > 1;
@@ -53,8 +55,9 @@ export function generateCartWhatsAppUrl(items: { title: string }[]): string {
         : `Hola, me interesa comprar este instrumento que vi en el sitio web:\n\n`;
 
     items.forEach(item => {
-        message += `- *${item.title}*\n`;
+        message += `- *${item.title}* ${item.priceLabel || ''}\n`;
     });
+    message += '\n' + selectionSummary(items).join('\n');
 
     return `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent(message)}`;
 }

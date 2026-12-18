@@ -25,6 +25,7 @@ export class ProductInteractionsController {
                     id,
                     title,
                     price: priceStr ? parseFloat(priceStr) : 0,
+                    discount: Number(btn.dataset.productDiscount || 0),
                     priceLabel: priceLabel || '',
                     imageUrl: image || '/logo.jpg',
                     slug

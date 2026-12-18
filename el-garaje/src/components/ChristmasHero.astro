@@ -1,0 +1,87 @@
+---
+const flakes = Array.from({ length: 54 }, (_, i) => ({
+    left: (i * 37) % 100,
+    size: 2 + i % 4,
+    delay: (i * 17 % 21) / 10,
+    duration: 2.6 + (i * 13 % 11) / 10,
+}));
+---
+<div class="trim" aria-hidden="true">
+    <svg width="0" height="0" class="absolute">
+        <defs>
+            <radialGradient id="ruby" cx="32%" cy="24%" r="78%">
+                <stop stop-color="#fff3da"/><stop offset=".12" stop-color="#ed4540"/>
+                <stop offset=".48" stop-color="#b50416"/><stop offset=".9" stop-color="#42000a"/>
+                <stop offset="1" stop-color="#be512d"/>
+            </radialGradient>
+            <radialGradient id="glow">
+                <stop stop-color="#fff"/><stop offset=".12" stop-color="#fff2b1"/>
+                <stop offset=".25" stop-color="#ffb43a" stop-opacity=".65"/>
+                <stop offset="1" stop-color="#ff970a" stop-opacity="0"/>
+            </radialGradient>
+            <g id="sprig">
+                <path d="M0 0L82 0" stroke="#594021" stroke-width="3"/>
+                {Array.from({ length: 38 }, (_, i) => (
+                    <path d={`M${i*2} 0l${28-i*.48} ${(i%2 ? 1 : -1)*(16+i%7-i*.35)}`}
+                        stroke={['#173727','#355332','#587040','#224331','#819050'][i%5]} stroke-width="1.7"/>
+                ))}
+            </g>
+            <g id="pine">
+                {Array.from({ length: 19 }, (_, i) => (
+                    <use href="#sprig" transform={`translate(${i*25-50} ${8+i%4*4}) rotate(${i%2 ? 28+i%4*8 : -15})`}/>
+                ))}
+                <path d="M0 23 Q100 68 200 23 T400 23" stroke="#b99450" fill="none"/>
+                {Array.from({ length: 11 }, (_, i) => (
+                    <g transform={`translate(${40*i} ${23+22*Math.sin(i*Math.PI/5)})`}>
+                        <circle r="20" fill="url(#glow)"/>
+                        <path d="M-7 0H7M0 -9V9" stroke="#fff7cf" stroke-width=".9"/>
+                        <circle r="2.6" fill="#fffce5"/>
+                    </g>
+                ))}
+            </g>
+            <g id="bauble">
+                <path d="M0 0V45" stroke="#edba63"/>
+                <rect x="-5" y="42" width="10" height="7" rx="2" fill="#e6b557"/>
+                <circle cy="66" r="19" fill="url(#ruby)"/>
+                <path d="M-18 65Q0 76 18 65M-17 70Q0 81 17 70" stroke="#f9c86c" fill="none"/>
+            </g>
+        </defs>
+    </svg>
+    <svg width="100%" height="120">
+        {Array.from({length: 8}, (_, i) => <use href="#pine" x={i*400}/>)}
+        <use href="#bauble" x="7%" y="19"/>
+        <use href="#bauble" x="93%" y="10"/>
+        <use href="#bauble" x="82%" y="-19"/>
+    </svg>
+    {flakes.map(f => <i style={`left:${f.left}%;width:${f.size}px;animation-duration:${f.duration}s;animation-delay:${f.delay}s`}/>)}
+</div>
+<style>
+    .trim {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        background: linear-gradient(#10090480, transparent 25%);
+    }
+    .trim > svg { filter: drop-shadow(0 4px 5px #0009); }
+    i { display: none; }
+    @media (prefers-reduced-motion: no-preference) {
+        i {
+            display: block;
+            position: absolute;
+            top: -8px;
+            aspect-ratio: 1;
+            background: ivory;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #fff9;
+            animation: snow linear both;
+        }
+        i:nth-child(odd) { --wind: -38px; }
+    }
+    @keyframes snow {
+        0% { opacity: 0; transform: translateY(0); }
+        15% { opacity: .9; }
+        55% { transform: translate(var(--wind, 45px), 38vh); opacity: .65; }
+        100% { transform: translate(0, 80vh); opacity: 0; }
+    }
+</style>

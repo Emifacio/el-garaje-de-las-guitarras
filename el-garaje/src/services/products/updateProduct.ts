@@ -1,3 +1,4 @@
+import { christmasPrice, withPromotion } from '../../domain/product/promotion';
 /**
  * Update Product Service
  * 
@@ -88,6 +89,15 @@ export async function updateProduct(
     const parsedSoldDate = parseSoldDate(validated.sold_date);
     const soldDate = determineSoldDate(parsedSoldDate, validated.status);
 
+    const { data: previous, error: readError } = await supabase.from('products')
+        .select('specifications,updated_at').eq('id', productId).single();
+    if (readError || !previous) {
+        return { success: false, errors: ['No se pudo leer el producto. Volvé a intentarlo.'] };
+    }
+    if (validated.christmas_price !== null && !Array.isArray(previous.specifications ?? [])) {
+        return { success: false, errors: ['No se puede guardar la promoción con este formato de especificaciones.'] };
+    }
+
     // Build update record
     const updateRecord = {
         title: validated.title,
@@ -95,6 +105,9 @@ export async function updateProduct(
         category_id: validated.category_id,
         status: validated.status,
         price: validated.price,
+        ...(validated.christmas_price !== null || christmasPrice(previous.specifications) !== null
+            ? { specifications: withPromotion(previous.specifications, validated.christmas_price) }
+            : {}),
         price_display: validated.price_display,
         brand: validated.brand,
         year: validated.year,
@@ -108,33 +121,22 @@ export async function updateProduct(
         sold_date: soldDate,
     };
 
-    console.log('[UpdateProduct] REORDER DEBUG - Submitting update for:', productId, updateRecord);
-
-    // Update product
-    const { error: updateError } = await supabase
+    // Guard the JSON read-modify-write against concurrent edits.
+    const { data: updatedProduct, error: updateError } = await supabase
         .from('products')
         .update(updateRecord)
-        .eq('id', productId);
+        .eq('id', productId)
+        .eq('updated_at', previous.updated_at)
+        .select('*, product_images(id, storage_path, sort_order)')
+        .maybeSingle();
 
-    if (updateError) {
-        console.error('[UpdateProduct] Update failed:', updateError);
+    if (updateError || !updatedProduct) {
         return {
             success: false,
-            errors: [`Error al actualizar el producto: ${updateError.message}`],
+            errors: [updateError?.message || 'El producto cambió. Recargá la página y volvé a intentarlo.'],
         };
     }
 
-    // Fetch updated product
-    const { data: updatedProduct, error: fetchError } = await supabase
-        .from('products')
-        .select('*, product_images(id, storage_path, sort_order)')
-        .eq('id', productId)
-        .single();
-
-    if (fetchError || !updatedProduct) {
-        console.error('[UpdateProduct] Fetch after update failed:', fetchError);
-        // Product was updated, just couldn't fetch it back
-    }
 
     // Handle image deletions
     const deleteImageIds = formData.getAll('delete_images') as string[];
