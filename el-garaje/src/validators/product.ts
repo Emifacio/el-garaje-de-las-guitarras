@@ -56,6 +56,7 @@ export interface ProductFormData {
     slug: string;
     category_id: string;
     price: number | null;
+    christmas_price: number | null;
     status: ProductStatus;
     brand: string | null;
     year: number | null;
@@ -161,6 +162,15 @@ export function validateProductFormData(formData: FormData): ValidationResult<Pr
     const badgeError = validateStringLength(badge, 'badge', MAX_BADGE_LENGTH);
     if (badgeError) errors.push(badgeError);
 
+    const christmasPrice = formData.has('christmas_enabled') ? Number(formData.get('christmas_price')) : null;
+    if (christmasPrice !== null) {
+        const money = /^\d{1,8}(\.\d{1,2})?$/;
+        if (!money.test(priceStr || '') || !money.test(String(formData.get('christmas_price'))) ||
+            !price || !(christmasPrice > 0 && christmasPrice < price)) {
+            errors.push(createError('christmas_price', 'Ingresá dos precios positivos con hasta dos decimales. Después debe ser menor que Antes.'));
+        }
+    }
+
     const priceDisplay = formData.get('price_display')?.toString().trim() || null;
     const priceDisplayError = validateStringLength(priceDisplay, 'price_display', MAX_PRICE_DISPLAY_LENGTH);
     if (priceDisplayError) errors.push(priceDisplayError);
@@ -204,6 +214,7 @@ export function validateProductFormData(formData: FormData): ValidationResult<Pr
             slug: rawSlug || '',
             category_id: categoryId!,
             price,
+            christmas_price: christmasPrice,
             status: statusStr,
             brand,
             year,

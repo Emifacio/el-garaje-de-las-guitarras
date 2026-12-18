@@ -76,7 +76,7 @@ export const ProductRepository = {
         const { data, error } = await db
             .from('products')
             .select(`
-                id, title, slug, short_description, price, price_display, status, brand,
+                id, title, slug, short_description, price, price_display,specifications, status, brand,
                 categories (name, slug),
                 product_images (storage_path, alt_text, sort_order)
             `)

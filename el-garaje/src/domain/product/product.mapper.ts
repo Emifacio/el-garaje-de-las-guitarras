@@ -1,3 +1,5 @@
+import { publicSpecs } from './promotion';
+import { productPricing } from './pricing';
 import type { Product, ProductStatus } from './product.types';
 import { getPublicImageUrl } from '../../lib/image-utils';
 
@@ -36,24 +38,20 @@ export const toProduct = (row: any): Product => {
         .sort((a: any, b: any) => a.sort_order - b.sort_order)
         .map((img: any) => getPublicImageUrl(img.storage_path));
 
-    const price = row.price ? parseFloat(row.price) : null;
-    const priceLabel = row.price_display || (price ? `U$D ${price.toLocaleString()}` : 'Price on request');
-
     return {
         id: row.id,
         title: row.title,
         slug: row.slug,
         shortDescription: row.short_description,
         longDescription: row.long_description,
-        price,
-        priceLabel,
+        ...productPricing(row),
         status: row.status as ProductStatus,
         isSold: row.status === 'vendido',
         isFeatured: !!row.is_featured,
         badge: row.badge,
         brand: row.brand,
         year: row.year,
-        specifications: row.specifications,
+        specifications: publicSpecs(row.specifications) as Product["specifications"],
         youtubeUrl: row.youtube_url,
         youtubeEmbedUrl: getYoutubeEmbedUrl(row.youtube_url),
         category: categoryData ? {
